@@ -1,17 +1,17 @@
 {
- "date_donnees": "2026-12-04",
- "genere_le": "2026-12-04 21:33 UTC",
+ "date_donnees": "2026-12-07",
+ "genere_le": "2026-12-08 03:06 UTC",
  "habituel_depuis": "2004-09-06",
  "anciens": [],
  "champs": {
   "dividende": {
-   "valeur": 2.1327,
-   "date": "2026-12-04",
+   "valeur": 2.1906,
+   "date": "2026-12-07",
    "source": "https://www.stoxx.com/document/Indices/Current/HistoricalData/h_3msx5t.txt + data/eurostoxx50.csv"
   },
   "estr": {
    "valeur": 2.445,
-   "date": "2026-12-03",
+   "date": "2026-12-04",
    "source": "https://data-api.ecb.europa.eu/service/data/EST/B.EU000A2X2A25.WT"
   },
   "euribor_3m": {
@@ -20,74 +20,74 @@
    "source": "https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA"
   },
   "eurostoxx50": {
-   "valeur": 6201.54,
-   "date": "2026-12-04",
+   "valeur": 6188.39,
+   "date": "2026-12-07",
    "source": "https://www.stoxx.com/document/Indices/Current/HistoricalData/h_3msx5e.txt",
-   "controle_yahoo": 6201.54
+   "controle_yahoo": 6188.39
   },
   "taux_1_an": {
-   "valeur": 2.9783,
-   "date": "2026-12-03",
+   "valeur": 2.9577,
+   "date": "2026-12-04",
    "source": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_1Y"
   },
   "taux_2_ans": {
-   "valeur": 3.0441,
-   "date": "2026-12-03",
+   "valeur": 3.0137,
+   "date": "2026-12-04",
    "source": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_2Y"
   },
   "taux_3_ans": {
-   "valeur": 3.037,
-   "date": "2026-12-03",
+   "valeur": 3.0041,
+   "date": "2026-12-04",
    "source": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_3Y"
   },
   "taux_5_ans": {
-   "valeur": 3.0613,
-   "date": "2026-12-03",
+   "valeur": 3.0258,
+   "date": "2026-12-04",
    "source": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_5Y"
   },
   "taux_depot_bce": {
    "valeur": 2.5,
-   "date": "2026-12-04",
+   "date": "2026-12-08",
    "source": "https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV"
   },
   "vol_realisee_1m": {
-   "valeur": 21.8603,
-   "date": "2026-12-04",
+   "valeur": 21.5944,
+   "date": "2026-12-07",
    "source": "https://www.stoxx.com/document/Indices/Current/HistoricalData/h_3msx5e.txt",
    "jours": 21
   },
   "vol_realisee_3m": {
-   "valeur": 17.0974,
-   "date": "2026-12-04",
+   "valeur": 16.8111,
+   "date": "2026-12-07",
    "source": "https://www.stoxx.com/document/Indices/Current/HistoricalData/h_3msx5e.txt",
    "jours": 63
   },
   "vstoxx": {
-   "valeur": 17.7192,
-   "date": "2026-12-04",
+   "valeur": 18.9499,
+   "date": "2026-12-07",
    "source": "https://www.stoxx.com/document/Indices/Current/HistoricalData/h_v2tx.txt"
   }
  },
  "habituel": {
   "dividende": {
    "mediane": 2.6202,
-   "rang": 0.097,
+   "rang": 0.1064,
    "n": 5621
   },
   "taux_3_ans": {
-   "mediane": 1.1091,
-   "rang": 0.8704,
-   "n": 5688
+   "mediane": 1.1096,
+   "rang": 0.8661,
+   "n": 5689
   },
   "vol_realisee_3m": {
    "mediane": 16.4843,
-   "rang": 0.5328,
+   "rang": 0.5173,
    "n": 5621
   },
   "vstoxx": {
-   "mediane": 19.6036,
-   "rang": 0.3806,
-   "n": 5668
+   "mediane": 19.6024,
+   "rang": 0.4638,
+   "n": 5669
   }
  }
 }
