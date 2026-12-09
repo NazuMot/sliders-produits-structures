@@ -101,6 +101,31 @@ def bs_call(S, K, T, r, sigma, q=0.0):
     d2 = d1 - sigma * math.sqrt(T)
     return S * math.exp(-q * T) * norm_cdf(d1) - K * math.exp(-r * T) * norm_cdf(d2)
 
+def call_modele(S, K, T, r, q, vol_atm, skew=0.0, bates=None):
+    """
+    Call europeen au prix du modele choisi dans la barre laterale.
+
+    bates = None : Black-Scholes a la vol du strike (vol_au_strike(K / S)),
+                   comme avant.
+    bates = (theta_v, kappa, xi, rho, lam, mu_j, sig_j), vols en vol (pas en
+                   variance), v0 = vol_atm^2 : formule fermee de Lewis
+                   (calibration.prix_bates, 1 ms). Avant, sous Bates, les
+                   produits en formule fermee (capital garanti) prenaient
+                   Black-Scholes a vol plate : le smile du modele etait ignore.
+    """
+    if T <= 1e-8:
+        return max(S * math.exp(-q * T) - K * math.exp(-r * T), 0.0)
+    if bates is None:
+        return bs_call(S, K, T, r, vol_au_strike(K / S, vol_atm, skew), q)
+    import calibration as C          # import tardif : calibration importe moteur
+    theta_v, kappa, xi, rho, lam, mu_j, sig_j = bates
+    F = S * math.exp((r - q) * T)
+    DF = math.exp(-r * T)
+    params = (vol_atm ** 2, theta_v ** 2, kappa, xi, rho, lam, mu_j, sig_j)
+    prix = float(C.prix_bates(params, F, K, T, DF, True))
+    # bornes de non-arbitrage (l'integration numerique peut deborder de 1e-12)
+    return min(max(prix, max(S * math.exp(-q * T) - K * DF, 0.0)), S * math.exp(-q * T))
+
 
 def vol_au_strike(strike_pct, vol_atm, skew_pts):
     """
@@ -280,12 +305,7 @@ def simule_bates(spot, T, r, q, n_paths, v0, theta, kappa, xi, rho,
 
     # compensateur de saut : sans lui, le drift n'est plus risque-neutre
     kbar = math.exp(mu_j + 0.5 * sig_j ** 2) - 1.0
-    n_jumps = rng.poisson(lam * dt, size=(n, n_steps))
-    somme_j = np.where(
-        n_jumps > 0,
-        n_jumps * mu_j + np.sqrt(np.maximum(n_jumps, 0)) * sig_j
-        * rng.standard_normal((n, n_steps)),
-        0.0).astype(np.float32)
+    somme_j = _tire_sauts(rng, lam * dt, mu_j, sig_j, n, n_steps)
 
     if decrement > 0:
         return _bates_decrement(spot, n, n_steps, dt, r, q, v0, theta, kappa, xi,
@@ -308,6 +328,30 @@ def simule_bates(spot, T, r, q, n_paths, v0, theta, kappa, xi, rho,
         v = v + np.float32(kappa * dt) * (np.float32(theta) - vp) + np.float32(xi) * sv * sdt * w2[:, t]
 
     return np.exp(logS), sig_pas
+
+
+def _tire_sauts(rng, lam_dt, mu_j, sig_j, n, n_steps, lignes=2048):
+    """
+    Somme des sauts (en log) de chaque pas, float32.
+
+    Memes tirages, au bit pres, qu'un tirage d'un bloc (Poisson de toute la
+    matrice, puis normales de toute la matrice), mais par paquets de lignes :
+    le generateur produit la meme suite quel que soit le decoupage. Avant, les
+    matrices intermediaires en int64 et float64 pesaient ~150 Mo a 40 000
+    trajectoires sur 3 ans ; ici la pointe tient en quelques Mo de plus que
+    le resultat, ce qui compte sur Streamlit Cloud (1 Go).
+    """
+    nb = np.empty((n, n_steps), dtype=np.uint8)       # nombre de sauts par pas
+    for a in range(0, n, lignes):
+        b = min(a + lignes, n)
+        nb[a:b] = np.minimum(rng.poisson(lam_dt, size=(b - a, n_steps)), 255)
+    somme = np.empty((n, n_steps), dtype=np.float32)
+    for a in range(0, n, lignes):
+        b = min(a + lignes, n)
+        k = nb[a:b].astype(np.float64)
+        z = rng.standard_normal((b - a, n_steps))
+        somme[a:b] = np.where(k > 0, k * mu_j + np.sqrt(k) * sig_j * z, 0.0)
+    return somme
 
 
 def _bates_decrement(spot, n, n_steps, dt, r, q, v0, theta, kappa, xi, lam, kbar,
@@ -584,13 +628,26 @@ def pv_recouvrement(tau, T, r, nominal, recovery):
     return np.where(defaut, recovery * nominal * np.exp(-r * np.minimum(tau, T)), 0.0)
 
 
+def avec_defaut(flux, tau, T, r, nominal, recovery):
+    """
+    Flux actualises par trajectoire, risque emetteur compris : si l'emetteur
+    fait defaut avant l'echeance, le client ne touche que le recouvrement
+    (recovery x nominal, a la date du defaut). tau = None : flux inchanges.
+    """
+    if tau is None:
+        return flux
+    return np.where(tau > T, flux, pv_recouvrement(tau, T, r, nominal, recovery))
+
+
 # ---------------------------------------------------------------------
 # Pricers
 # ---------------------------------------------------------------------
 
-def pv_brc(chemins, T, r, nominal, bar_pct, strike_pct, continu, coupon_pa,
+def _flux_brc(chemins, T, r, nominal, bar_pct, strike_pct, continu, coupon_pa,
            sigma, tau=None, recovery=0.4, spot0=S0, creance="nominal"):
     """
+    Valeur actualisee du BRC, trajectoire par trajectoire (pv_brc = sa moyenne).
+
     creance : ce sur quoi porte le recouvrement en cas de defaut.
       "nominal" (defaut) : le client recupere recovery x nominal.
       "valeur"           : recovery x ce que valait le produit dans ce
@@ -615,7 +672,23 @@ def pv_brc(chemins, T, r, nominal, bar_pct, strike_pct, continu, coupon_pa,
             flux = np.where(vivant, flux, recovery * flux)
         else:
             flux = np.where(vivant, flux, pv_recouvrement(tau, T, r, nominal, recovery))
-    return flux.mean()
+    return flux
+
+
+def pv_brc(chemins, T, r, nominal, bar_pct, strike_pct, continu, coupon_pa,
+           sigma, tau=None, recovery=0.4, spot0=S0, creance="nominal"):
+    """Valeur actuelle du BRC (moyenne de _flux_brc). Voir _flux_brc pour creance."""
+    return _flux_brc(chemins, T, r, nominal, bar_pct, strike_pct, continu, coupon_pa,
+                     sigma, tau, recovery, spot0, creance).mean()
+
+
+def _unite_coupon_brc(T, r, nominal, tau, recovery, creance):
+    """Valeur actuelle d'1 (soit 100 %) de coupon annuel du BRC."""
+    if tau is None:
+        return math.exp(-r * T) * nominal * T
+    if creance == "valeur":
+        return (math.exp(-r * T) * nominal * T * np.where(tau > T, 1.0, recovery)).mean()
+    return (math.exp(-r * T) * nominal * T * (tau > T)).mean()
 
 
 def coupon_brc(chemins, T, r, nominal, bar_pct, strike_pct, continu, marge_pa,
@@ -623,12 +696,7 @@ def coupon_brc(chemins, T, r, nominal, bar_pct, strike_pct, continu, marge_pa,
     """Payoff affine en coupon -> resolution directe, sans iteration."""
     base = pv_brc(chemins, T, r, nominal, bar_pct, strike_pct, continu, 0.0,
                   sigma, tau, recovery, spot0, creance)
-    if tau is None:
-        unite = math.exp(-r * T) * nominal * T
-    elif creance == "valeur":
-        unite = (math.exp(-r * T) * nominal * T * np.where(tau > T, 1.0, recovery)).mean()
-    else:
-        unite = (math.exp(-r * T) * nominal * T * (tau > T)).mean()
+    unite = _unite_coupon_brc(T, r, nominal, tau, recovery, creance)
     cible = nominal * (1.0 - marge_pa * T)
     return max((cible - base) / unite, 0.0) if unite > 1e-9 else 0.0
 
@@ -833,6 +901,59 @@ def coupon_autocall(chemins, T, r, nominal, n_obs, trigger, bar_cp, bar_cap,
     pente = (b - a) / 0.01
     cible = nominal * (1.0 - marge_pa * duree)
     return max((cible - a) / pente, 0.0) if pente > 1e-9 else 0.0
+
+# ---------------------------------------------------------------------
+# Precision Monte Carlo
+# ---------------------------------------------------------------------
+
+def erreur_mc(valeurs):
+    """
+    Ecart-type de la moyenne Monte Carlo d'un vecteur de valeurs par
+    trajectoire. Les trajectoires i et i + n/2 sont antithetiques (memes
+    tirages au signe pres) : on fait la moyenne de chaque paire, et ce sont
+    les paires qui sont independantes. Ne pas en tenir compte surestimerait
+    le bruit.
+    """
+    v = np.asarray(valeurs, dtype=np.float64)
+    n = len(v)
+    if n >= 4 and n % 2 == 0:
+        h = n // 2
+        y = 0.5 * (v[:h] + v[h:])
+        return float(y.std(ddof=1) / math.sqrt(h))
+    return float(v.std(ddof=1) / math.sqrt(max(n, 1))) if n > 1 else 0.0
+
+
+def precision_mc(flux, pente, niveau=1.96):
+    """
+    Demi-largeur de l'intervalle de confiance (95 % par defaut) d'un parametre
+    resolu par Monte Carlo (coupon, bonus, participation...).
+
+    flux  : valeur actualisee par trajectoire, AU parametre trouve ;
+    pente : variation de la valeur moyenne pour +1 de parametre.
+    Le parametre annule (moyenne(flux) - cible) : son erreur est celle de la
+    moyenne divisee par la pente.
+    """
+    return niveau * erreur_mc(flux) / abs(pente) if abs(pente) > 1e-12 else float("nan")
+
+
+def precision_coupon_brc(chemins, T, r, nominal, bar_pct, strike_pct, continu, coupon_pa,
+                         sigma, tau=None, recovery=0.4, spot0=S0, creance="nominal"):
+    """Precision a 95 % du coupon annuel de coupon_brc (en fraction, 0.001 = 0,1 pt)."""
+    flux = _flux_brc(chemins, T, r, nominal, bar_pct, strike_pct, continu, coupon_pa,
+                     sigma, tau, recovery, spot0, creance)
+    return precision_mc(flux, _unite_coupon_brc(T, r, nominal, tau, recovery, creance))
+
+
+def precision_coupon_autocall(chemins, T, r, nominal, n_obs, trigger, bar_cp, bar_cap,
+                              memoire, coupon, tau=None, recovery=0.4, spot0=S0):
+    """Precision a 95 % du coupon PAR OBSERVATION de coupon_autocall."""
+    a = _flux_autocall(chemins, T, r, nominal, n_obs, trigger, bar_cp, bar_cap, memoire,
+                       0.0, tau, recovery, spot0)
+    b = _flux_autocall(chemins, T, r, nominal, n_obs, trigger, bar_cp, bar_cap, memoire,
+                       0.01, tau, recovery, spot0)
+    pente = (b - a) / 0.01
+    return precision_mc(a + coupon * pente, pente.mean())
+
 
 
 def stats_autocall(chemins, T, n_obs, trigger, bar_cap, spot0=S0):

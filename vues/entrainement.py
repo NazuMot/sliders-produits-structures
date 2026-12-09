@@ -82,10 +82,9 @@ def _participation(m, T=5.0, protection=1.0, cap=3.0, r=None, q=None, marge=None
     q = m.q if q is None else q
     zc = protection * math.exp(-(r + m.spread / 10000.0) * T)
     budget = 1.0 - zc - (m.marge if marge is None else marge) * T
-    v_call = m.vol_atm if m.BATES else M.vol_au_strike(1.0, m.vol_atm, m.skew)
-    v_cap = m.vol_atm if m.BATES else M.vol_au_strike(cap, m.vol_atm, m.skew)
-    cout = max((M.bs_call(S0, S0, T, r, v_call, q)
-                - M.bs_call(S0, cap * S0, T, r, v_cap, q)) / S0, 1e-9)
+    b = m.params_bates
+    cout = max((M.call_modele(S0, S0, T, r, q, m.vol_atm, m.skew, b)
+                - M.call_modele(S0, cap * S0, T, r, q, m.vol_atm, m.skew, b)) / S0, 1e-9)
     return max(budget / cout, 0.0), zc, budget, cout
 
 
@@ -1122,10 +1121,9 @@ def dv_valeur(produit, reg, bates, marge, recovery, nominal):
         T, protection, cap = reg["cp_maturite"], reg["cp_protection"], reg["cp_cap"]
         zc = protection / 100 * math.exp(-(r + spread / 10000.0) * T)
         budget = 1.0 - zc - marge * T
-        v_call = vol if bates else M.vol_au_strike(1.0, vol, skew)
-        v_cap = vol if bates else M.vol_au_strike(cap / 100, vol, skew)
-        cout = max((M.bs_call(S0, S0, T, r, v_call, q)
-                    - M.bs_call(S0, cap / 100 * S0, T, r, v_cap, q)) / S0, 1e-9)
+        b = tuple(bates) if bates else None
+        cout = max((M.call_modele(S0, S0, T, r, q, vol, skew, b)
+                    - M.call_modele(S0, cap / 100 * S0, T, r, q, vol, skew, b)) / S0, 1e-9)
         return max(budget / cout, 0.0)
     if produit == DV_AC:
         T, par_an = reg["ac_maturite"], FREQUENCES[reg["ac_frequence"]]

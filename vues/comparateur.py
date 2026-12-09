@@ -27,8 +27,7 @@ def affiche(m):
 
     zc = math.exp(-r * T)
     budget = 1.0 - zc - marge * T
-    vol_call = vol_atm if BATES else M.vol_au_strike(1.0, vol_atm, skew)
-    call_u = M.bs_call(S0, S0, T, r, vol_call, q) / S0
+    call_u = M.call_modele(S0, S0, T, r, q, vol_atm, skew, m.params_bates) / S0
     part = max(budget / call_u, 0.0) if call_u > 0 else 0.0
 
     cpn_brc = M.coupon_brc(ch_brc, T, r, nominal, 0.70, 1.0, True, marge, s_brc,

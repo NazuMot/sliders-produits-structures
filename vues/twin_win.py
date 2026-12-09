@@ -11,6 +11,7 @@ from moteur import S0
 
 def affiche(m):
     bandeau_modele, marge, nominal, r, trajectoires = m.bandeau_modele, m.marge, m.nominal, m.r, m.trajectoires
+    defauts, recovery, spread = m.defauts, m.recovery, m.spread
 
     st.title("Twin-Win", help="**Ce que c'est.** Le client gagne à la hausse ET à la baisse modérée, tant que la barrière\ntient.\n\n**Comment c'est construit.** Tracker plus achat d'un put down-and-out. Le put transforme la\nbaisse en gain, et s'évapore si la barrière casse.\n\n**Pourquoi un client l'achète.** Il pense que le marché va bouger sans savoir dans quel sens,\nmais sans krach.\n\n**Le point dangereux.** Entre la barrière et le niveau initial, le client gagne. Sous la\nbarrière, il perd d'un coup toute cette zone de gain. La discontinuité est brutale : c'est\nle profil le plus difficile à bien expliquer à un client.")
     st.caption("Gagne à la hausse ET à la baisse modérée, tant que la barrière tient.")
@@ -31,22 +32,42 @@ def affiche(m):
     p_no = M.proba_non_touche(ch, bar / 100 * S0, sg, T)
     perf_st = ST / S0 - 1
 
-    def pv_twin(pb):
+    # risque emetteur : en cas de defaut avant l'echeance, le client ne touche que
+    # le recouvrement (meme regle que le BRC)
+    tau = defauts(len(ch), T)
+
+    def flux_twin(pb):
         haut = np.where(perf_st >= 0, nominal * (1 + perf_st),
                         nominal * (1 + pb * (-perf_st)))
         bas = nominal * ST / S0
-        return math.exp(-r * T) * (p_no * haut + (1 - p_no) * bas).mean()
+        return M.avec_defaut(math.exp(-r * T) * (p_no * haut + (1 - p_no) * bas),
+                             tau, T, r, nominal, recovery)
+
+    def pv_twin(pb):
+        if tau is None:
+            haut = np.where(perf_st >= 0, nominal * (1 + perf_st),
+                            nominal * (1 + pb * (-perf_st)))
+            bas = nominal * ST / S0
+            return math.exp(-r * T) * (p_no * haut + (1 - p_no) * bas).mean()
+        return flux_twin(pb).mean()
 
     lo, hi, cible = 0.0, 3.0, nominal * (1.0 - marge * T)
     for _ in range(40):
         mid = (lo + hi) / 2
         hi, lo = (mid, lo) if pv_twin(mid) > cible else (hi, mid)
     part_bas = lo
+    precision = M.precision_mc(flux_twin(part_bas),
+                               (pv_twin(part_bas + 0.005) - pv_twin(part_bas - 0.005)) / 0.01)
 
     m = st.columns(3)
     m[0].metric("Participation à la baisse", f"{part_bas*100:,.0f}%")
     m[1].metric("Participation à la hausse", "100%")
     m[2].metric("Proba de toucher", f"{(1-p_no.mean())*100:,.1f}%")
+    G.precision(precision * 100, "pt")
+    if spread > 0:
+        st.caption(f"Risque émetteur inclus : spread {spread} bp, recouvrement "
+                   f"{recovery*100:,.0f} %. Si la banque fait défaut, le client ne récupère "
+                   "que le recouvrement : la participation à la baisse monte pour le payer.")
 
     spots = np.linspace(30, 200, 500)
     perf = spots / S0 - 1

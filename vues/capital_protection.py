@@ -10,7 +10,7 @@ from moteur import S0
 
 
 def affiche(m):
-    BATES, bandeau_modele, marge, nominal, q = m.BATES, m.bandeau_modele, m.marge, m.nominal, m.q
+    bandeau_modele, marge, nominal, q = m.bandeau_modele, m.marge, m.nominal, m.q
     r, skew, spread, trajectoires, vol_atm = m.r, m.skew, m.spread, m.trajectoires, m.vol_atm
 
     st.title("Capital Protection Certificate", help="**Ce que c'est.** Le client récupère au minimum son capital à l'échéance, et participe à une\npartie de la hausse.\n\n**Comment c'est construit.** Une obligation zéro-coupon qui reconstitue le capital, plus un\ncall avec ce qui reste du budget.\n\n**Le mécanisme clé.** La participation n'est pas choisie, elle est calculée. La banque place\njuste ce qu'il faut pour rembourser le nominal ; ce qui reste achète des options. Plus les\ntaux sont hauts, plus ce reste est gros, plus la participation monte.\n\n**Pourquoi un client l'achète.** Vue haussière, mais refus de risquer le capital.\n\n**Ce qu'il faut tester.** Baisse les taux dans la barre latérale et regarde la participation\ns'effondrer. C'est exactement pourquoi ces produits ont quasiment disparu entre 2015 et\n2021, avant de revenir avec la remontée des taux.")
@@ -42,10 +42,16 @@ def affiche(m):
     r_fin = r + spread / 10000.0
     zc = protection / 100 * math.exp(-r_fin * T)
     budget = 1.0 - zc - marge * T
-    v_call = vol_atm if BATES else M.vol_au_strike(1.0, vol_atm, skew)
-    v_cap = vol_atm if BATES else M.vol_au_strike(cap / 100, vol_atm, skew)
-    cout = max((M.bs_call(S0, S0, T, r, v_call, q)
-                - M.bs_call(S0, cap / 100 * S0, T, r, v_cap, q)) / S0, 1e-9)
+    # sous Bates : prix du modele en formule fermee (le smile compte) ;
+    # sous Black-Scholes + skew : vol au strike de chaque call
+    bates = m.params_bates
+
+    def call_spread(t):
+        return max((M.call_modele(S0, S0, T, t, q, vol_atm, skew, bates)
+                    - M.call_modele(S0, cap / 100 * S0, T, t, q, vol_atm, skew, bates)) / S0,
+                   1e-9)
+
+    cout = call_spread(r)
     part = max(budget / cout, 0.0)
 
     m = st.columns(4)
@@ -96,8 +102,7 @@ def affiche(m):
     for t in [0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06]:
         z = protection / 100 * math.exp(-(t + spread / 10000.0) * T)
         b = 1 - z - marge * T
-        c_ = max((M.bs_call(S0, S0, T, t, v_call, q)
-                  - M.bs_call(S0, cap / 100 * S0, T, t, v_cap, q)) / S0, 1e-9)
+        c_ = call_spread(t)
         lignes.append({"Taux": f"{t*100:.0f}%", "Mis de côté": f"{z*nominal:,.0f}",
                        "Budget option": f"{b*nominal:,.0f}",
                        "Participation": f"{max(b/c_, 0)*100:,.0f}%"})

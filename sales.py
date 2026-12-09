@@ -74,7 +74,7 @@ class Marche:
     marge: float = 0.008          # marge banque, par an
     retro: float = 0.0            # retrocession distributeur, par an, payee d'avance
     nominal: float = 1000.0
-    n_paths: int = 10000
+    n_paths: int = 20000
 
     @classmethod
     def depuis_barre(cls, m, retro=0.0):
@@ -103,6 +103,18 @@ class Marche:
         if self.bates:
             return self.vol_atm
         return M.vol_au_strike(niveau, self.vol_atm, self.skew)
+
+    @property
+    def params_bates(self):
+        """Parametres Bates de moteur.call_modele (None en Black-Scholes + skew)."""
+        if not self.bates:
+            return None
+        return (self.theta_v, self.kappa, self.xi, self.rho, self.lam, self.mu_j, self.sig_j)
+
+    def call(self, spot, K, T):
+        """Call europeen au prix du modele (Bates en formule fermee, ou BS au strike)."""
+        return M.call_modele(spot, K, T, self.r, self.q, self.vol_atm, self.skew,
+                             self.params_bates)
 
     def trajectoires(self, T, niveau_ref=1.0, spot=S0, seed=42):
         """Meme appel que barre.trajectoires : (chemins, sigma)."""
@@ -192,9 +204,9 @@ def coupon_autocall(mk, T, par_an, trigger, bar_coupon, bar_capital, memoire=Tru
 
 def _cout_call_spread(mk, T, cap):
     """Les deux calls de la page Capital Protection, par unite de nominal."""
-    call = M.bs_call(S0, S0, T, mk.r, mk.vol(1.0), mk.q) / S0
-    call_cap = M.bs_call(S0, cap * S0, T, mk.r, mk.vol(cap), mk.q) / S0
-    return call, call_cap, max(call - call_cap, 1e-9)
+    c, c_cap = mk.call(S0, S0, T), mk.call(S0, cap * S0, T)
+    # meme ordre d'operations que la page, pour un resultat identique au bit pres
+    return c / S0, c_cap / S0, max((c - c_cap) / S0, 1e-9)
 
 
 def _budget_cp(mk, T, protection):
@@ -940,8 +952,8 @@ def valeur_secondaire_cp(mk_emission, mk_jour, T, protection, cap, t, niveau,
         T_rest = T - t_
         spot = niv * S0
         zc = protection * N * math.exp(-(mk.r + mk.spread / 10000.0) * T_rest)
-        call = M.bs_call(spot, S0, T_rest, mk.r, mk.vol(1.0 / niv), mk.q)
-        call_cap = M.bs_call(spot, cap * S0, T_rest, mk.r, mk.vol(cap / niv), mk.q)
+        call = mk.call(spot, S0, T_rest)
+        call_cap = mk.call(spot, cap * S0, T_rest)
         return {"pv": zc + participation * N * (call - call_cap) / S0, "zc": zc}
 
     v0, res, deco = _decompose(valorise, mk_emission, mk_jour, t, niveau, None, None)

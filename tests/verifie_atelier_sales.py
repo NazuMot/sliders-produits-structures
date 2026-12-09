@@ -285,8 +285,8 @@ for s in (s_brc, s_ac, A.Structure(A.CP, 5.0, protection=0.95, cap=1.6)):
 
 at = ouvre(A.BRC, A.ARGENT, BS, [lambda a: a.slider(key="as_retro").set_value(0.0)])
 c = A._cascade.__wrapped__(MK[BS].avec(retro=0.0), s_brc)
-controle("Rétro nulle : le coupon est celui de la page BRC (7.84 % p.a., vol locale)",
-         metriques(at)["Coupon offert"] == pa(S.coupon_brc(S.Marche(), 1.0, 0.70)) == "7.84% p.a.",
+controle("Rétro nulle : le coupon est celui de la page BRC (7.85 % p.a., vol locale)",
+         metriques(at)["Coupon offert"] == pa(S.coupon_brc(S.Marche(), 1.0, 0.70)) == "7.85% p.a.",
          metriques(at)["Coupon offert"])
 
 

@@ -611,6 +611,59 @@ for skew in (2.0, 4.0, 6.0):
              all(cps[i] <= cps[i + 1] + 1e-12 for i in range(len(cps) - 1)),
              " ".join(f"{c * 400:.1f}" for c in cps))
 
+# =====================================================================
+titre("8. Précision Monte Carlo, Bates en formule fermée, risque émetteur (09/12/2026)")
+# =====================================================================
+
+# precision affichee = dispersion reelle du coupon d'une graine a l'autre
+cps, precs = [], []
+for graine in range(30):
+    ch, sg = M.simule_lv(100.0, 1.0, r, q, 0.22, 2.0, 10000, seed=graine)
+    c = M.coupon_brc(ch, 1.0, r, nominal, 0.7, 1.0, True, marge, sg)
+    cps.append(c)
+    precs.append(M.precision_coupon_brc(ch, 1.0, r, nominal, 0.7, 1.0, True, c, sg))
+reelle, annoncee = 1.96 * np.std(cps), np.mean(precs)
+controle("Précision du coupon BRC annoncée = dispersion réelle sur 30 graines (à 25 % près)",
+         abs(annoncee / reelle - 1) < 0.25, f"annoncée ± {annoncee*100:.3f} pt, "
+         f"réelle ± {reelle*100:.3f} pt")
+cps, precs = [], []
+for graine in range(30):
+    ch, _ = M.simule_lv(100.0, 3.0, r, q, 0.22, 2.0, 10000, seed=graine)
+    c = M.coupon_autocall(ch, 3.0, r, nominal, 12, 1.0, 0.7, 0.6, True, marge)
+    cps.append(c)
+    precs.append(M.precision_coupon_autocall(ch, 3.0, r, nominal, 12, 1.0, 0.7, 0.6, True, c))
+reelle, annoncee = 1.96 * np.std(cps), np.mean(precs)
+controle("Précision du coupon autocall annoncée = dispersion réelle sur 30 graines (à 25 % près)",
+         abs(annoncee / reelle - 1) < 0.25, f"annoncée ± {annoncee*400:.3f} pt p.a., "
+         f"réelle ± {reelle*400:.3f} pt p.a.")
+
+# call Bates en formule fermee = Monte Carlo de simule_bates ; BS + skew = ancien calcul
+B7 = (0.24, 2.0, 0.5, -0.7, 0.3, -0.10, 0.15)
+ch, _ = M.simule_bates(100.0, 5.0, r, q, 100000, 0.22 ** 2, 0.24 ** 2, 2.0, 0.5, -0.7, 0.3,
+                       -0.10, 0.15)
+ecarts = []
+for K in (100.0, 150.0):
+    mc = math.exp(-r * 5.0) * np.maximum(ch[:, -1].astype(np.float64) - K, 0).mean()
+    ecarts.append((K, M.call_modele(100.0, K, 5.0, r, q, 0.22, 0.0, B7), mc))
+del ch
+controle("Call Bates en formule fermée = Monte Carlo à 2 % près (5 ans, strikes 100 et 150)",
+         all(abs(f / m_ - 1) < 0.02 for _, f, m_ in ecarts),
+         " ; ".join(f"K {K:.0f} : {f:.3f} vs {m_:.3f}" for K, f, m_ in ecarts))
+controle("Call en Black-Scholes + skew = bs_call à la vol du strike, au bit près",
+         M.call_modele(100.0, 130.0, 5.0, r, q, 0.22, 2.0)
+         == M.bs_call(100.0, 130.0, 5.0, r, M.vol_au_strike(1.3, 0.22, 2.0), q))
+controle("Call à échéance nulle = valeur intrinsèque, même sous Bates",
+         M.call_modele(110.0, 100.0, 0.0, r, q, 0.22, 0.0, B7) == 10.0)
+
+# risque emetteur generique : sans defaut, flux inchanges ; avec, recouvrement
+f = np.linspace(900.0, 1100.0, 1000)
+tau = M.tire_defaut(1000, 2.0, 150, 0.4)
+g = M.avec_defaut(f, tau, 2.0, r, nominal, 0.4)
+controle("avec_defaut : sans spread flux identiques, avec spread recouvrement si défaut avant T",
+         M.avec_defaut(f, None, 2.0, r, nominal, 0.4) is f
+         and np.array_equal(g[tau > 2.0], f[tau > 2.0])
+         and np.allclose(g[tau <= 2.0], 400.0 * np.exp(-r * tau[tau <= 2.0])))
+
 print()
 if echecs:
     print(f"{len(echecs)} probleme(s) :")

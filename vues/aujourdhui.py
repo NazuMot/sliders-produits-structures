@@ -124,9 +124,17 @@ def conditions(mk):
     cible = nominal * (1.0 - marge * 2.0)
     actu = math.exp(-r * 2.0)
 
+    tau = mk.defauts(len(ch), 2.0)
+
+    def pv(flux):
+        """Moyenne actualisee, risque emetteur compris (meme calcul que les pages)."""
+        if tau is None:
+            return actu * flux.mean()
+        return M.avec_defaut(actu * flux, tau, 2.0, r, nominal, mk.recovery).mean()
+
     p70 = M.proba_non_touche(ch, 0.70 * S0, sg, 2.0)
-    bonus = _bissection(lambda b: actu * (p70 * np.maximum(nominal * ST / S0, nominal * b)
-                                          + (1 - p70) * nominal * ST / S0).mean(),
+    bonus = _bissection(lambda b: pv(p70 * np.maximum(nominal * ST / S0, nominal * b)
+                                     + (1 - p70) * nominal * ST / S0),
                         1.0, 2.5, cible)
     out[BONUS] = {"valeur": bonus - 1.0, "p_touche": float(1 - p70.mean())}
 
@@ -134,7 +142,7 @@ def conditions(mk):
 
     def pv_twin(pb):
         haut = np.where(perf >= 0, nominal * (1 + perf), nominal * (1 + pb * (-perf)))
-        return actu * (p65 * haut + (1 - p65) * nominal * ST / S0).mean()
+        return pv(p65 * haut + (1 - p65) * nominal * ST / S0)
 
     out[TW] = {"valeur": _bissection(pv_twin, 0.0, 3.0, cible), "p_touche": float(1 - p65.mean())}
     del ch, sg

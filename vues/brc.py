@@ -54,6 +54,8 @@ def affiche(m):
                 f"{((1-p_no)*(ST < strike/100*S0)).mean()*100:,.1f}%")
     m[3].metric("Proba de défaut émetteur",
                 f"{0.0 if tau is None else (tau <= T).mean()*100:,.1f}%")
+    G.precision(M.precision_coupon_brc(ch, T, r, nominal, bar / 100, strike / 100, continu,
+                                       cpn, sg, tau, recovery) * 100, "pt")
 
     rng = np.random.default_rng(3)
     touche = rng.random(len(p_no)) > p_no

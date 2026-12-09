@@ -1886,5 +1886,10 @@
  "élevé": "high",
  "émis le {0}": "issued on {0}",
  "€STR, BCE, faute de courbe des taux": "€STR, ECB, yield curve unavailable",
- "€STR, taux au jour le jour": "€STR, overnight rate"
+ "€STR, taux au jour le jour": "€STR, overnight rate",
+ "Plus de trajectoires : un calcul plus précis mais plus lent. La précision du calcul est affichée sous chaque coupon : la doubler demande quatre fois plus de trajectoires.": "More paths: a more precise but slower calculation. The precision is shown under each coupon: doubling it takes four times as many paths.",
+ "Précision du calcul : ± {0} {1} (bruit Monte Carlo, intervalle à 95 %). Plus de trajectoires dans la barre latérale la resserrent.": "Calculation precision: ± {0} {1} (Monte Carlo noise, 95% interval). More paths in the sidebar tighten it.",
+ "pt p.a.": "pt p.a.",
+ "Risque émetteur inclus : spread {0} bp, recouvrement {1} %. Si la banque fait défaut, le client ne récupère que le recouvrement, quel que soit le sous-jacent : le bonus offert monte pour le payer.": "Issuer risk included: spread {0} bp, recovery {1}%. If the bank defaults, the client only gets the recovery, whatever the underlying does: the bonus offered rises to pay for it.",
+ "Risque émetteur inclus : spread {0} bp, recouvrement {1} %. Si la banque fait défaut, le client ne récupère que le recouvrement : la participation à la baisse monte pour le payer.": "Issuer risk included: spread {0} bp, recovery {1}%. If the bank defaults, the client only gets the recovery: the downside participation rises to pay for it."
 }

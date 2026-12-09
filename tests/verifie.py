@@ -206,6 +206,25 @@ if ok:
 controle("BRC wrong-way : krach et défaut ensemble plus frequents, queue plus lourde",
          ok, f"{double} / {queue}" if t is not None and len(t) == 2 else "")
 
+# Precision Monte Carlo affichee, risque emetteur sur Bonus et Twin-Win (09/12/2026)
+for modele in MODELES:
+    for page, cle in (("3 - Barrier Reverse Convertible", "Coupon équitable"),
+                      ("4 - Autocall Phoenix", "Équivalent annuel"),
+                      ("5 - Bonus Certificate", "Niveau bonus offert"),
+                      ("6 - Twin-Win", "Participation à la baisse")):
+        at = ouvre(page, modele)
+        legendes = " ".join(c.value for c in at.caption)
+        controle(f"{modele[:6]} | {page} : précision Monte Carlo affichée",
+                 not at.exception and "Précision du calcul : ± " in legendes)
+        if page.startswith(("5", "6")):
+            sans = nombre(metriques(at)[cle])
+            at = ouvre(page, modele, [lambda a: a.sidebar.slider(key="spread").set_value(150)])
+            avec = nombre(metriques(at)[cle])
+            controle(f"{modele[:6]} | {page} : le spread émetteur fait monter l'offre",
+                     not at.exception and avec > sans
+                     and "Risque émetteur inclus" in " ".join(c.value for c in at.caption),
+                     f"{sans} -> {avec}")
+
 print()
 if echecs:
     print(f"{len(echecs)} probleme(s) :")

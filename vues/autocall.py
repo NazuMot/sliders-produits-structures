@@ -331,6 +331,9 @@ def affiche(m):
     mt[1].metric("Équivalent annuel", f"{cpn*par_an*100:,.2f}% p.a.")
     mt[2].metric("Durée de vie moyenne", f"{duree:,.2f} ans")
     mt[3].metric("Proba de perte en capital", f"{p_perte*100:,.1f}%")
+    G.precision(M.precision_coupon_autocall(ch, T, r, nominal, n_obs, trig, bar_cp / 100,
+                                            bar_cap / 100, memoire, cpn, tau, recovery)
+                * par_an * 100, "pt p.a.")
     if n_panier < n_paths:
         st.caption(f"Worst-of calculé sur {entier(n_panier)} trajectoires au lieu de "
                    f"{entier(n_paths)}, pour tenir dans la mémoire du serveur.")
@@ -592,7 +595,9 @@ def affiche(m):
 
     if st.checkbox("Effet du nombre de sous-jacents", key="ac_voir_worst_of", bind="query-params"):
         v_p = vol_atm if BATES else v_bs
-        st.table(table_worst_of(T, r, q, v_p, n_paths, n_obs, trig, bar_cp / 100,
+        # tableau comparatif (10 simulations) : 10 000 trajectoires suffisent a
+        # l'ordre de grandeur et gardent le curseur reactif
+        st.table(table_worst_of(T, r, q, v_p, min(n_paths, 10000), n_obs, trig, bar_cp / 100,
                                 bar_cap / 100, memoire, marge, nominal, par_an))
         st.caption("Lis les deux colonnes ensemble. Le coupon double entre un mono "
                    "sous-jacent et un worst-of décorrélé — et la probabilité de perte "

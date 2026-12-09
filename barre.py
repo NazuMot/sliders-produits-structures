@@ -205,10 +205,17 @@ def barre_laterale():
                                              [1000, 10000, 100000, 1000000], 1000,
                                              key="nominal", bind="query-params"))
     n_paths = st.sidebar.select_slider("Trajectoires Monte Carlo",
-                                       [5000, 10000, 20000, 40000], 10000,
+                                       [5000, 10000, 20000, 40000], 20000,
+                                       help="Plus de trajectoires : un calcul plus précis mais "
+                                            "plus lent. La précision du calcul est affichée "
+                                            "sous chaque coupon : la doubler demande quatre "
+                                            "fois plus de trajectoires.",
                                        key="trajectoires", bind="query-params")
 
     st.sidebar.caption("Sous-jacent initial fixé à 100.")
+
+    # parametres Bates pour les prix en formule fermee (moteur.call_modele)
+    params_bates = (theta_v, kappa, xi, rho, lam, mu_j, sig_j) if BATES else None
 
 
     # --------------------------------------------------------------------

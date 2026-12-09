@@ -11,6 +11,7 @@ from moteur import S0
 
 def affiche(m):
     bandeau_modele, marge, nominal, r, trajectoires = m.bandeau_modele, m.marge, m.nominal, m.r, m.trajectoires
+    defauts, recovery, spread = m.defauts, m.recovery, m.spread
 
     st.title("Bonus Certificate", help="**Ce que c'est.** Un niveau de remboursement minimum (le bonus) tant que la barrière n'est\njamais touchée, plus toute la hausse du sous-jacent sans plafond.\n\n**Comment c'est construit.** Détention du sous-jacent sans dividendes, plus achat d'un put\ndown-and-out. Les dividendes abandonnés financent le put.\n\n**Ce qui le distingue du BRC.** Pas de plafond à la hausse : si le sous-jacent explose, le\nclient suit.\n\n**Pourquoi un client l'achète.** Vue neutre à haussière, avec l'envie de garder le potentiel\nde hausse.\n\n**À ne jamais oublier.** La protection est conditionnelle. Si la barrière casse, le bonus\ndisparaît définitivement et le client se retrouve avec un simple tracker. Ce n'est pas une\ngarantie.")
     st.caption("Un niveau bonus garanti si la barrière tient, hausse illimitée.")
@@ -33,21 +34,41 @@ def affiche(m):
     ST = ch[:, -1].astype(np.float64)
     p_no = M.proba_non_touche(ch, bar / 100 * S0, sg, T)
 
-    def pv_bonus(niveau):
+    # risque emetteur : en cas de defaut avant l'echeance, le client ne touche que
+    # le recouvrement. Comme pour le BRC, il fait monter le bonus offert.
+    tau = defauts(len(ch), T)
+
+    def flux_bonus(niveau):
         haut = np.maximum(nominal * ST / S0, nominal * niveau)
         bas = nominal * ST / S0
-        return math.exp(-r * T) * (p_no * haut + (1 - p_no) * bas).mean()
+        return M.avec_defaut(math.exp(-r * T) * (p_no * haut + (1 - p_no) * bas),
+                             tau, T, r, nominal, recovery)
+
+    def pv_bonus(niveau):
+        if tau is None:
+            haut = np.maximum(nominal * ST / S0, nominal * niveau)
+            bas = nominal * ST / S0
+            return math.exp(-r * T) * (p_no * haut + (1 - p_no) * bas).mean()
+        return flux_bonus(niveau).mean()
 
     lo, hi, cible = 1.0, 2.5, nominal * (1.0 - marge * T)
     for _ in range(40):
         mid = (lo + hi) / 2
         hi, lo = (mid, lo) if pv_bonus(mid) > cible else (hi, mid)
     bonus = lo
+    precision = M.precision_mc(flux_bonus(bonus),
+                               (pv_bonus(bonus + 0.005) - pv_bonus(bonus - 0.005)) / 0.01)
 
     m = st.columns(3)
     m[0].metric("Niveau bonus offert", f"{bonus*100:,.1f}%")
     m[1].metric("Rendement si marché latéral", f"{(bonus-1)*100:,.1f}%")
     m[2].metric("Proba de toucher la barrière", f"{(1-p_no.mean())*100:,.1f}%")
+    G.precision(precision * 100, "pt")
+    if spread > 0:
+        st.caption(f"Risque émetteur inclus : spread {spread} bp, recouvrement "
+                   f"{recovery*100:,.0f} %. Si la banque fait défaut, le client ne récupère "
+                   "que le recouvrement, quel que soit le sous-jacent : le bonus offert monte "
+                   "pour le payer.")
 
     spots = np.linspace(30, 200, 500)
     intact = np.maximum(nominal * spots / S0, nominal * bonus)

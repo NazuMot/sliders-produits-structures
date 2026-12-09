@@ -35,7 +35,7 @@ BS, BT = "Black-Scholes + skew", "Bates (vol stochastique + sauts)"
 AUTOCALL, DISCOUNT = "4 - Autocall Phoenix", "7 - Discount Certificate"
 
 # Reglages par defaut de la barre laterale
-r, q, vol, skew, marge, nominal, N = 0.03, 0.025, 0.22, 2.0, 0.008, 1000.0, 10000
+r, q, vol, skew, marge, nominal, N = 0.03, 0.025, 0.22, 2.0, 0.008, 1000.0, 20000
 BATES = dict(v0=0.22 ** 2, theta=0.24 ** 2, kappa=2.0, xi=0.5, rho=-0.7,
              lam=0.3, mu_j=-0.10, sig_j=0.15)
 
@@ -321,8 +321,8 @@ print("\n6. Garde-fou mémoire et temps\n" + "-" * 29)
 # =====================================================================
 from vues.autocall import trajectoires_panier    # noqa: E402
 
-controle("Plafond des paniers : défaut inchangé (3 actifs, 3 ans, 10 000)",
-         trajectoires_panier(10000, 3, 3.0) == 10000)
+controle("Plafond des paniers : défaut inchangé (3 actifs, 3 ans, 20 000)",
+         trajectoires_panier(20000, 3, 3.0) == 20000)
 controle("Plafond des paniers : 4 actifs, 6 ans, 40 000 demandes -> 10 000",
          trajectoires_panier(40000, 4, 6.0) == 10000, str(trajectoires_panier(40000, 4, 6.0)))
 controle("Plafond des paniers : jamais plus de 20 000, mono sous-jacent jamais plafonné",

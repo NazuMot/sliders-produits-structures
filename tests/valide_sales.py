@@ -87,10 +87,11 @@ def page_cp(mk, T, prot, cap):
     r_fin = mk.r + mk.spread / 10000.0
     zc = prot * math.exp(-r_fin * T)
     budget = 1.0 - zc - mk.marge * T
-    v_call = mk.vol_atm if mk.bates else M.vol_au_strike(1.0, mk.vol_atm, mk.skew)
-    v_cap = mk.vol_atm if mk.bates else M.vol_au_strike(cap, mk.vol_atm, mk.skew)
-    cout = max((M.bs_call(S0, S0, T, mk.r, v_call, mk.q)
-                - M.bs_call(S0, cap * S0, T, mk.r, v_cap, mk.q)) / S0, 1e-9)
+    b = ((mk.theta_v, mk.kappa, mk.xi, mk.rho, mk.lam, mk.mu_j, mk.sig_j)
+         if mk.bates else None)
+    cout = max((M.call_modele(S0, S0, T, mk.r, mk.q, mk.vol_atm, mk.skew, b)
+                - M.call_modele(S0, cap * S0, T, mk.r, mk.q, mk.vol_atm, mk.skew, b)) / S0,
+               1e-9)
     return max(budget / cout, 0.0)
 
 
@@ -120,7 +121,7 @@ for nom, base in MODELES:
 # Marche.depuis_barre : memes noms que l'objet renvoye par barre_laterale()
 reglages_bs = dict(BATES=False, r=0.03, q=0.025, vol_atm=0.22, skew=2.0, theta_v=None,
                    kappa=None, xi=None, rho=None, lam=None, mu_j=None, sig_j=None, spread=0,
-                   recovery=0.4, marge=0.008, nominal=1000.0, n_paths=10000)
+                   recovery=0.4, marge=0.008, nominal=1000.0, n_paths=20000)
 controle("depuis_barre reproduit la vue Black-Scholes par défaut",
          S.Marche.depuis_barre(SimpleNamespace(**reglages_bs)) == BS)
 reglages_bt = dict(reglages_bs, BATES=True, skew=0.0, theta_v=0.30, kappa=1.0, xi=0.4,

@@ -605,3 +605,14 @@ def en_clair(texte):
 def duree(T):
     """2.0 -> '2 ans', 0.5 -> '0.5 an'."""
     return f"{T:g} an" if T < 2 else f"{T:g} ans"
+
+
+def precision(demi_largeur, unite="pt"):
+    """
+    Precision Monte Carlo sous un chiffre calcule par simulation : demi-largeur
+    de l'intervalle a 95 % (moteur.precision_mc), dans l'unite du chiffre.
+    """
+    if not math.isfinite(demi_largeur):
+        return
+    st.caption(f"Précision du calcul : ± {demi_largeur:,.2f} {unite} (bruit Monte Carlo, "
+               "intervalle à 95 %). Plus de trajectoires dans la barre latérale la resserrent.")

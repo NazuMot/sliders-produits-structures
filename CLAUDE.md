@@ -7,6 +7,20 @@ Tom Uzan, étudiant EDHEC BBA Finance, vise Sales en produits structurés sur de
 tester, committer, pousser. Expliquer en français, direct, sans jargon informatique inutile.
 Expliquer toujours le *pourquoi financier* d'un changement, pas seulement le code.
 
+## Réponses à Tom (prioritaire)
+
+- **Très courtes, en français, sans blabla.** Les infos clés, point final.
+- Question simple → uniquement les actions à faire, sans contexte autour.
+- Développer seulement si Tom le demande.
+
+## Lancement en local (Mac de Tom)
+
+- Tom lance l'appli depuis **son icône dans le Dock** : elle démarre `streamlit run app.py` et
+  ouvre l'onglet du navigateur.
+- **Arrêt automatique 30 s après la fermeture de l'onglet** : rien à couper à la main.
+- Le lanceur du Dock n'est pas dans ce dépôt : ne pas le chercher ni le modifier sans demande.
+- En développement : `streamlit run app.py` depuis la racine du dépôt.
+
 ## Ce qu'est l'appli
 
 Application Streamlit qui calcule ce qu'un desk peut offrir sur six produits structurés à partir
@@ -123,9 +137,13 @@ recouvrement, marge banque, nominal, nombre de trajectoires.
 Chiffres de référence (paramètres par défaut) pour détecter une régression, contrôlés par
 `tests/verifie.py` :
 - Capital garanti 5 ans, r = 3 %, marge banque 0,8 %/an : participation ≈ 55 %
-- Par défaut (BS + skew 2, vol locale) : BRC 1 an barrière 70 % 7,84 % p.a. ; autocall 3 ans
-  trimestriel 100/70/60 9,28 % p.a., vie moyenne 0,92 an, perte 8,3 %
+- Par défaut (BS + skew 2, vol locale, 20 000 trajectoires depuis le 09/12/2026) : BRC 1 an
+  barrière 70 % 7,85 % p.a. ; autocall 3 ans trimestriel 100/70/60 9,20 % p.a., vie moyenne
+  0,92 an, perte 8,1 % (à 10 000 trajectoires : 7,84 % et 9,28 %, l'écart est le bruit
+  Monte Carlo ; sous Bates l'autocall passe de 8,53 % à 8,20 %)
   (l'ancien chiffre de 69 % correspondait à une marge de 0,3 %/an)
+- Capital garanti 5 ans sous Bates (réglages par défaut) : 50,5 % en formule fermée Bates
+  (56,2 % avant, Black-Scholes à vol plate)
 - BRC 1 an barrière 70 % : coupon ≈ 5,9 % sous BS plat, ≈ 8,7 % sous Bates
 - Autocall worst-of 3 sous-jacents : coupon et proba de perte montent quand la corrélation baisse
 
@@ -319,6 +337,30 @@ traduction de `traductions/en.json`, et l'exécute sous un autre nom (`en_vues.b
 - **Vitesse** : les curseurs doivent réagir instantanément. Les calculs lourds (tableaux de
   sensibilité) sont derrière une case à cocher et en cache.
 - Graphes : toujours via `graphiques.py` et `G.affiche(...)`. Plus de matplotlib dans l'appli.
+- Trajectoires : 20 000 par défaut (09/12/2026, demande de Tom). Les tableaux annexes qui
+  relancent beaucoup de simulations restent plafonnés : grecques du desk 10 000,
+  `table_worst_of` 10 000 (sinon le curseur passe de 1,1 à 1,8 s, test « toutes les options »).
+
+## Ajouts du 09/12/2026 (audit, demande de Tom)
+
+- **Précision Monte Carlo affichée** sous les chiffres simulés (BRC, autocall, Bonus,
+  Twin-Win) : `G.precision(demi_largeur, unite)`, demi-largeur à 95 % de
+  `M.precision_coupon_brc`, `M.precision_coupon_autocall` ou `M.precision_mc(flux, pente)`
+  (flux par trajectoire au paramètre trouvé, pente = dérivée de la valeur moyenne).
+  `M.erreur_mc` tient compte des paires antithétiques (i, i + n/2). Validé : ± annoncé =
+  dispersion réelle sur 30 graines (BRC ± 0,23 pt, autocall ± 0,47 pt p.a. à 10 000).
+- **Calls en formule fermée selon le modèle** : `M.call_modele(S, K, T, r, q, vol_atm, skew,
+  bates)` (Bates : Lewis via `calibration.prix_bates`, import tardif ; BS + skew : `bs_call`
+  à la vol du strike, au bit près comme avant). Utilisé par Capital Protection, comparateur,
+  entraînement, `sales.Marche.call` (participation et valeur secondaire). `m.params_bates`
+  (barre) et `Marche.params_bates` = (theta_v, kappa, xi, rho, lam, mu_j, sig_j) ou None.
+  Attention : `prix_bates(..., call=False)` renvoie un PUT.
+- **Risque émetteur sur Bonus et Twin-Win** : `M.avec_defaut(flux, tau, T, r, nominal,
+  recovery)` (recouvrement si défaut avant T ; sans spread, calcul identique au bit près).
+  Repris dans `aujourdhui.conditions()`. Le spread fait monter l'offre (Twin-Win très
+  sensible : seul levier, une bande étroite de scénarios).
+- **Mémoire Bates** : sauts tirés par paquets (`M._tire_sauts`), mêmes tirages au bit près,
+  pointe de `simule_bates` 40 000 trajectoires 3 ans : 281 -> 176 Mo.
 - Pas de dépendance nouvelle sans raison forte (pas de scipy : `norm_cdf_vec` existe).
 - Pas d'API payante : Tom a refusé l'idée d'un assistant IA intégré.
 
