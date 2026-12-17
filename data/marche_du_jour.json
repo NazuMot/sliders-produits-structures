@@ -1,6 +1,6 @@
 {
  "date_donnees": "2026-12-16",
- "genere_le": "2026-12-16 21:52 UTC",
+ "genere_le": "2026-12-17 18:34 UTC",
  "habituel_depuis": "2004-09-06",
  "anciens": [],
  "champs": {
@@ -11,7 +11,7 @@
   },
   "estr": {
    "valeur": 2.443,
-   "date": "2026-12-15",
+   "date": "2026-12-16",
    "source": "https://data-api.ecb.europa.eu/service/data/EST/B.EU000A2X2A25.WT"
   },
   "euribor_3m": {
@@ -26,28 +26,28 @@
    "controle_yahoo": 5948.72
   },
   "taux_1_an": {
-   "valeur": 2.9326,
-   "date": "2026-12-15",
+   "valeur": 2.8961,
+   "date": "2026-12-16",
    "source": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_1Y"
   },
   "taux_2_ans": {
-   "valeur": 2.9214,
-   "date": "2026-12-15",
+   "valeur": 2.8671,
+   "date": "2026-12-16",
    "source": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_2Y"
   },
   "taux_3_ans": {
-   "valeur": 2.8886,
-   "date": "2026-12-15",
+   "valeur": 2.8324,
+   "date": "2026-12-16",
    "source": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_3Y"
   },
   "taux_5_ans": {
-   "valeur": 2.9064,
-   "date": "2026-12-15",
+   "valeur": 2.8671,
+   "date": "2026-12-16",
    "source": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_5Y"
   },
   "taux_depot_bce": {
    "valeur": 2.5,
-   "date": "2026-12-16",
+   "date": "2026-12-17",
    "source": "https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV"
   },
   "vol_realisee_1m": {
@@ -63,8 +63,8 @@
    "jours": 63
   },
   "vstoxx": {
-   "valeur": 20.0007,
-   "date": "2026-12-15",
+   "valeur": 21.9531,
+   "date": "2026-12-16",
    "source": "https://www.stoxx.com/document/Indices/Current/HistoricalData/h_v2tx.txt"
   }
  },
@@ -75,9 +75,9 @@
    "n": 5621
   },
   "taux_3_ans": {
-   "mediane": 1.1139,
-   "rang": 0.8517,
-   "n": 5696
+   "mediane": 1.1152,
+   "rang": 0.8399,
+   "n": 5697
   },
   "vol_realisee_3m": {
    "mediane": 16.4843,
@@ -85,9 +85,9 @@
    "n": 5621
   },
   "vstoxx": {
-   "mediane": 19.5951,
-   "rang": 0.5255,
-   "n": 5675
+   "mediane": 19.5968,
+   "rang": 0.6351,
+   "n": 5676
   }
  }
 }
