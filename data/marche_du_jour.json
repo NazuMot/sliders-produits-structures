@@ -1,8 +1,13 @@
 {
  "date_donnees": "2026-12-21",
- "genere_le": "2026-12-21 21:47 UTC",
+ "genere_le": "2026-12-22 20:03 UTC",
  "habituel_depuis": "2004-09-06",
- "anciens": [],
+ "anciens": [
+  "estr",
+  "taux_2_ans",
+  "taux_3_ans",
+  "taux_depot_bce"
+ ],
  "champs": {
   "dividende": {
    "valeur": 2.2499,
@@ -26,8 +31,8 @@
    "controle_yahoo": 6160.26
   },
   "taux_1_an": {
-   "valeur": 2.9547,
-   "date": "2026-12-18",
+   "valeur": 2.958,
+   "date": "2026-12-21",
    "source": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_1Y"
   },
   "taux_2_ans": {
@@ -41,8 +46,8 @@
    "source": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_3Y"
   },
   "taux_5_ans": {
-   "valeur": 2.9714,
-   "date": "2026-12-18",
+   "valeur": 2.9965,
+   "date": "2026-12-21",
    "source": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_5Y"
   },
   "taux_depot_bce": {
