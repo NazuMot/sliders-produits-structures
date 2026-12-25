@@ -1,6 +1,6 @@
 {
  "date_donnees": "2026-12-24",
- "genere_le": "2026-12-24 19:38 UTC",
+ "genere_le": "2026-12-25 19:27 UTC",
  "habituel_depuis": "2004-09-06",
  "anciens": [],
  "champs": {
@@ -47,7 +47,7 @@
   },
   "taux_depot_bce": {
    "valeur": 2.75,
-   "date": "2026-12-24",
+   "date": "2026-12-25",
    "source": "https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV"
   },
   "vol_realisee_1m": {
