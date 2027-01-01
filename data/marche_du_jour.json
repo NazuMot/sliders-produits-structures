@@ -1,6 +1,6 @@
 {
  "date_donnees": "2026-12-31",
- "genere_le": "2026-12-31 20:38 UTC",
+ "genere_le": "2027-01-01 20:57 UTC",
  "habituel_depuis": "2004-09-06",
  "anciens": [],
  "champs": {
@@ -15,8 +15,8 @@
    "source": "https://data-api.ecb.europa.eu/service/data/EST/B.EU000A2X2A25.WT"
   },
   "euribor_3m": {
-   "valeur": 2.7875,
-   "date": "2026-11",
+   "valeur": 2.8772,
+   "date": "2026-12",
    "source": "https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA"
   },
   "eurostoxx50": {
@@ -47,7 +47,7 @@
   },
   "taux_depot_bce": {
    "valeur": 2.75,
-   "date": "2026-12-31",
+   "date": "2027-01-01",
    "source": "https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV"
   },
   "vol_realisee_1m": {
